@@ -1,0 +1,11 @@
+{
+  "name": "Operation: Lost Cargo",
+  "short_name": "Lost Cargo",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080e18",
+  "theme_color": "#080e18"
+}
