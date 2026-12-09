@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8'),code=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
 new vm.Script(code);
 const draw=new Proxy({}, {get:(o,k)=>o[k]||(()=>{})}),elements=new Map();
-const makeElement=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>draw,addEventListener(){},querySelectorAll:()=>[],querySelector:()=>makeElement(),appendChild(){},getBoundingClientRect:()=>({x:0,y:0,left:0,top:0,width:640,height:360}),setPointerCapture(){},innerHTML:'',textContent:'',scrollTop:0,width:640,height:360});
+const makeElement=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>draw,addEventListener(){},querySelectorAll:()=>[],querySelector:()=>makeElement(),appendChild(){},insertBefore(){},getBoundingClientRect:()=>({x:0,y:0,left:0,top:0,width:640,height:360}),setPointerCapture(){},innerHTML:'',textContent:'',scrollTop:0,width:640,height:360});
 const document={getElementById:k=>{if(!elements.has(k))elements.set(k,makeElement());return elements.get(k)},createElement:makeElement,body:makeElement(),querySelectorAll:()=>[],addEventListener(){}};
 const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 const sandbox={console,document,localStorage,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},performance:{now:()=>0},navigator:{},innerWidth:1280,innerHeight:800,addEventListener(){},devicePixelRatio:1};sandbox.window=sandbox;
