@@ -17,9 +17,11 @@ Eight connected cars: boarding/luggage, panorama, dining, medical, cargo, energy
 
 ## Enemies and sprites
 
-`train-pirates-v26.png`: 1024×1536, RGBA, four columns × six rows. Columns: idle, movement A, movement B, attack. Rows: boarder, gunner, shield breacher, sniper, demolitionist, captain.
+`train-pirates-top-v27.png`: 1024×1536, RGBA, four columns × six rows. Columns: idle, movement A, movement B, attack. Rows: boarder, gunner, shield breacher, sniper, demolitionist, captain.
 
-`train-npcs-v26.png`: 1774×887, RGBA, four columns × two rows. Eight adult civilian/crew variations. Loader derives fractional source cell dimensions from the image, so no assumption of 128px cells is made.
+`train-npcs-top-v27.png`: 1774×887, RGBA, four columns × two rows. Eight adult civilian/crew variations. Loader derives fractional source cell dimensions from the image, so no assumption of 128px cells is made.
+
+The current actor sheets use an overhead camera to match the player. Blood/oil VFX and PNG ground decals are documented in `presentation-README.md`.
 
 Both sheets were generated for this mission and contain alpha transparency. The renderer has simple geometric fallbacks while images load. Pirate hits/deaths create blood pools, red particles, body fragments and corpses; robot effects remain unchanged.
 

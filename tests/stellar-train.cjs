@@ -2,6 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const {run,ctx}=require('./progression.cjs');
 const plugin=fs.readFileSync(path.join(__dirname,'..','assets','stellar-train.js'),'utf8');
 vm.runInContext(plugin,ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','assets','combat-presentation.js'),'utf8'),ctx);
 run(`{
 campaignComplete=()=>true;
 let m=fixture();m.scrap=12;originalWrite(m);
@@ -20,7 +21,7 @@ for(let q of ex.train.tasks.filter(q=>q.roomId===id&&q.id!=='brake')){p.x=q.x;p.
 for(let q of ex.train.passengers.filter(q=>q.roomId===id)){p.x=q.x;p.y=q.y;useExInteraction({q,type:'trainPassenger'});assert.equal(q.rescued,true)}
 if(id>0){assert.equal(window.OLCTrain.carReady(id),true,'car ready '+id);let door=ex.train.doors.find(q=>q.roomId===id);p.x=door.x;p.y=door.y;useExInteraction({q:door,type:'trainDoor'});assert.equal(door.open,true);let r=reachableGrid(p.x,p.y,15);assert.ok(r(320,ex.rooms[id-1].y+165),'next car reachable '+(id-1))}}
 assert.equal(ex.train.passengers.filter(q=>q.rescued).length,8);assert.equal(ex.bossDefeated,true);assert.equal(ex.train.bombsLost,0);
-assert.ok(wrecks.some(q=>q.pirate));assert.ok(stains.some(q=>q.color==='#571523'));assert.ok(debris.some(q=>q.kind==='flesh'));
+assert.ok(wrecks.some(q=>q.pirate));assert.ok(stains.some(q=>q.color==='#571523'&&q.decal==='blood'));assert.ok(combatVfx.some(q=>q.fxRow===7));
 console.log('PASS full rescue route, ambush, every repair, defusal, captain phases and pirate gore');
 assert.equal(regularExpeditionDone(ex),false);let brake=ex.train.tasks.find(q=>q.id==='brake');p.x=brake.x;p.y=brake.y;useExInteraction({q:brake,type:'trainTask'});advance(4.3);assert.equal(ex.train.braked,true);expeditionTick(0);assert.equal(opened,true);
 let beforeScrap=readMeta().scrap;finishExpedition(true);let after=readMeta();assert.ok(after.scrap>beforeScrap);assert.equal(after.runs,1);let secured=after.scrap;finishExpedition(true);assert.equal(readMeta().scrap,secured);
