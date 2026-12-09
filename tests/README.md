@@ -4,6 +4,7 @@ Run from the repository root with Node.js 18 or newer:
 
 ```sh
 node tests/progression.cjs
+node tests/drone-swarm.cjs
 ```
 
 No packages are required. The suite executes the actual inline game script in an isolated VM with in-memory storage and a minimal DOM/canvas stub.
@@ -29,3 +30,5 @@ These are expected values, not guarantees or a pity system. A core upgrades one 
 - Finish successful and failed expeditions on desktop and a narrow/mobile viewport; check report scrolling, equipment disclosure and all navigation buttons.
 - Visually inspect the seven combat atlases in combat.
 - Play consecutive runs with different loadouts to measure actual duration and progression before changing drop rates.
+
+The drone suite also simulates stationary/walking formations of 1–15 drones at 30/60/120 FPS, recall, collision clearance, corner separation, simultaneous casts and unaffected stationary devices. Visual confirmation in live combat remains a manual check.

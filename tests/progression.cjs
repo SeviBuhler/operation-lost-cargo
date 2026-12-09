@@ -40,3 +40,5 @@ let boundary={difficulty:{material:1},moduleDrops:[]};assert.equal(rollSkillCore
 assert.equal(rollSkillCore({training:true},{},()=>0),null);
 console.log('PASS exact core probabilities, rarity order, difficulty scaling, training exclusion');console.log(JSON.stringify(results,null,2));
 `);
+module.exports={run,ctx};
+
