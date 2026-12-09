@@ -35,4 +35,6 @@ console.log('PASS gunner burst, sapper grenade and telegraphed captain fire');
 g.createRadialGradient=()=>({addColorStop(){}});drawEnvironment();drawExpedition();
 expedition=null;worldW=640;worldH=360;walls=[];assert.equal(blocked(80,100,8),false);assert.equal(!!makeExpedition(2).starTrain,false);
 console.log('PASS train drawing hooks and ordinary expedition isolation');
+shipRoute={train:true};difficultyMenu();assert.match(reportHTML,/Stellar Express konfigurieren/);assert.match(reportHTML,/Piraten pro regulärem Wagen/);assert.doesNotMatch(reportHTML,/Gegnerwellen pro Kampfbereich/);shipRoute=null;
+let low={difficulty:{hp:1,elite:1}},high={difficulty:{hp:1,elite:2}};assert.ok(!window.OLCTrain.pirate('gunner',320,150,6,low,()=>.2).elite);assert.equal(window.OLCTrain.pirate('gunner',320,150,6,high,()=>.2).elite,'armored');console.log('PASS train planning labels and Elite Patrol modifier');
 }`);
