@@ -98,4 +98,11 @@ body.hud-editing #hud .tac-dash{display:block}
 #hudEditor .hud-editor-controls{z-index:1;max-height:calc(100dvh - 60px)}
 #hudEditor .hud-editor-toggle{z-index:2}
 #hud .hud-docked-piece[data-hud-module="vitals"]{min-width:min(100%,220px)}
+/* Customized native areas are replaced by the same editable containers as groups. */
+#hud #hudVitalsPanel.hud-native-suppressed,body.hud-editing #hud #hudVitalsPanel.hud-native-suppressed,#hud .tac-right.hud-native-suppressed,body.hud-editing #hud .tac-right.hud-native-suppressed{display:none!important}
+#hud .hud-group > #hudShipHint,#hud .hud-group > #hudAlert{order:99;flex-basis:100%}
+body:not(.hud-editing) #hud:not(.tac-safe) .hud-group-empty{display:none}
+body.touch-device:not(.hud-editing) #hud .hud-group[data-hud-group="right"]:not(.mobile-map-open) > .hud-docked-piece[data-hud-module="map"]{display:none}
+#hud .hud-group[data-hud-group="right"] > .hud-docked-piece[data-hud-module="map"]{align-self:flex-end}
+
 

@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const source=fs.readFileSync(path.join(__dirname,'../assets/modular-hud.js'),'utf8');
 new vm.Script(source);
 // Minimal DOM with real parent/sibling ownership, separate storage and pointer events.
-function fixture(raw){
+function fixture(raw,extras=false){
   const ids=new Map(),selectors=new Map(),storage=new Map(),listeners={};let fail=false,backCount=0;
   class Node{
     constructor(){this.children=[];this.parentElement=null;this.style={};this.dataset={};this.hidden=false;this.attributes={};const set=new Set();this.classList={add:(...v)=>v.forEach(x=>set.add(x)),remove:(...v)=>v.forEach(x=>set.delete(x)),contains:v=>set.has(v),toggle:(v,force)=>{if(force===true){set.add(v);return true}if(force===false){set.delete(v);return false}if(set.has(v)){set.delete(v);return false}set.add(v);return true}}}
@@ -24,6 +24,7 @@ function fixture(raw){
   body.appendChild(root);root.appendChild(bottom);root.appendChild(right);ids.set('hud',root);ids.set('hudVitalsPanel',bottom);selectors.set('.tac-right',right);ids.set('box',new Node());
   for(const [id,s] of [['vitals','.tac-vitals'],['weapon','#weaponHUD'],['skills','#hudSkills'],['dash','.tac-dash'],['map','.tac-map'],['mission','.tac-mission'],['radio','#radio']]){const n=new Node();(id==='radio'?body:['vitals','skills','dash'].includes(id)?bottom:['map','mission'].includes(id)?right:root).appendChild(n);selectors.set(s,n);if(s[0]==='#')ids.set(s.slice(1),n)}
   ids.set('radioText',new Node());
+  if(extras){for(const [id,parent] of [['hudShipHint',bottom],['hudAlert',right]]){const n=new Node();ids.set(id,n);parent.appendChild(n)}const map=new Node();map.originalClicks=0;map.onclick=()=>map.originalClicks++;ids.set('mobileMap',map)}
   if(raw!==undefined)storage.set('olc-hud-v1',typeof raw==='string'?raw:JSON.stringify(raw));
   const sandbox={document,console,performance:{now:()=>0},requestAnimationFrame:fn=>fn(),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(fail)throw Error('quota');storage.set(k,v)}},$:(id)=>ids.get(id),mode:'play',clearInputs(){},clearRadio(){ids.get('radio').innerHTML=''},tacticalHUD(){},codecMarkup:()=>'<div id="radioText"></div>',settingsMenu(){},placeWeaponHUD(){},addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)}};
   sandbox.window=sandbox;const ctx=vm.createContext(sandbox);vm.runInContext(source,ctx);
@@ -93,6 +94,42 @@ const unsafe={desktop:{groups:{group1:{name:'Valid',x:2,y:-1,width:2,scale:3,opa
 const validated=f.hud.clean(unsafe);assert.equal(validated.desktop.groups.group1.width,.9);assert.equal(validated.desktop.groups.group1.x,1);assert.equal(validated.desktop.groups.group1.direction,'row');assert.equal(validated.desktop.weapon.dock,undefined);assert.equal(validated.desktop.vitals.dock,'group1');assert.equal(validated.desktop.vitals.order,7);
 f=fixture();f.open();for(let i=0;i<6;i++)f.ids.get('hudNewGroup').onclick();assert.equal(f.ids.get('hudNewGroup').onclick(),undefined);assert.match(f.ids.get('hudEditorStatus').textContent,/sechs/);f.ids.get('hudCancel').onclick();assert.equal(f.root.children.some(n=>n.dataset.hudGroup),false);
 console.log('PASS bounded groups, validated docks, legacy migration and cancellation cleanup');
+f=fixture(undefined,true);f.open();choose('@bottom');assert.equal(f.ids.get('hudX').disabled,false);assert.ok(f.ids.get('hudModule').innerHTML.includes('value="@right"'));
+f.ids.get('hudX').oninput({target:{value:'22'}});f.ids.get('hudScale').oninput({target:{value:'80'}});f.ids.get('hudOpacity').oninput({target:{value:'45'}});f.ids.get('hudDirection').onchange({target:{value:'column'}});
+f.ids.get('hudGroupName').oninput({target:{value:'Statusbereich'}});
+let area=f.root.children.find(n=>n.dataset.hudGroup==='bottom');assert.ok(area);assert.equal(f.ids.get('hudVitalsPanel').classList.contains('hud-native-suppressed'),true);
+for(const selector of ['.tac-vitals','#hudSkills','.tac-dash'])assert.equal(f.selectors.get(selector).parentElement.parentElement,area);
+assert.equal(f.ids.get('hudShipHint').parentElement,area);assert.equal(area.style.transform,'scale(0.8)');assert.equal(area.style.opacity,.45);assert.equal(area.style.flexDirection,'column');
+f.ids.get('hudVisible').onchange({target:{checked:false}});assert.equal(area.hidden,true);f.ids.get('hudVisible').onchange({target:{checked:true}});
+dockTo('vitals','free');dockTo('vitals','bottom');assert.equal(f.selectors.get('.tac-vitals').parentElement.parentElement,area,'redock into customized native area');
+choose('@right');f.ids.get('hudY').oninput({target:{value:'30'}});const rightArea=f.root.children.find(n=>n.dataset.hudGroup==='right');assert.ok(rightArea);assert.equal(f.ids.get('hudAlert').parentElement,rightArea);
+f.ids.get('mobileMap').onclick({});assert.equal(rightArea.classList.contains('mobile-map-open'),true);
+f.ids.get('hudSave').onclick();saved=JSON.parse(f.storage.get('olc-hud-v1'));assert.equal(saved.desktop.groups.bottom.name,'Statusbereich');assert.equal(saved.desktop.groups.bottom.x,.22);assert.equal(saved.desktop.groups.bottom.scale,.8);assert.equal(saved.desktop.groups.bottom.opacity,.45);assert.equal(saved.desktop.groups.right.y,.3);
+f=fixture(saved,true);assert.equal(f.ids.get('hudVitalsPanel').classList.contains('hud-native-suppressed'),true);assert.equal(f.ids.get('hudShipHint').parentElement.dataset.hudGroup,'bottom');
+console.log('PASS existing bottom/right areas edit, hide, rename, style, redock and reload with ship hint and minimap control');
+f.open();choose('@bottom');f.ids.get('hudDeleteGroup').onclick();assert.equal(f.ids.get('hudRestoreArea').hidden,false);assert.equal(f.ids.get('hudScale').disabled,true);assert.equal(f.root.children.some(n=>n.dataset.hudGroup==='bottom'),false);
+for(const selector of ['.tac-vitals','#hudSkills','.tac-dash'])assert.equal(f.selectors.get(selector).parentElement.parentElement,f.root);
+assert.ok(!f.ids.get('hudDock').innerHTML.includes('value="bottom"'));assert.ok(f.ids.get('hudModule').innerHTML.includes('(entfernt)'));
+f.ids.get('hudCancel').onclick();assert.equal(f.selectors.get('.tac-vitals').parentElement.parentElement.dataset.hudGroup,'bottom');
+f.open();for(const id of ['bottom','right']){choose('@'+id);f.ids.get('hudDeleteGroup').onclick()}f.ids.get('hudSave').onclick();saved=JSON.parse(f.storage.get('olc-hud-v1'));assert.deepEqual(saved.desktop.groups.bottom,{removed:true});assert.deepEqual(saved.desktop.groups.right,{removed:true});
+f=fixture(saved,true);assert.equal(f.ids.get('hudVitalsPanel').classList.contains('hud-native-suppressed'),true);for(const m of ['vitals','skills','dash','map','mission'])assert.equal(f.root.children.filter(n=>n.dataset.hudModule===m).length,1);
+f.open();choose('@bottom');f.ids.get('hudRestoreArea').onclick();assert.equal(f.ids.get('hudVitalsPanel').classList.contains('hud-native-suppressed'),false);assert.ok(f.ids.get('hudDock').innerHTML.includes('value="bottom"'));dockTo('vitals','bottom');assert.equal(f.selectors.get('.tac-vitals').parentElement.parentElement,f.ids.get('hudVitalsPanel'));
+choose('@right');f.ids.get('hudRestoreArea').onclick();f.ids.get('mobileMap').onclick({});assert.equal(f.ids.get('mobileMap').originalClicks,1);
+f.ids.get('hudSave').onclick();saved=JSON.parse(f.storage.get('olc-hud-v1'));assert.equal(saved.desktop.groups.bottom,undefined);assert.equal(saved.desktop.groups.right,undefined);
+console.log('PASS remove native areas without losing elements, cancel, persisted removal, restore and dock again');
+f=fixture();f.open();const nativeHandle=f.root.children.find(n=>n.attributes['aria-label']==='Untere Leiste als Gruppe verschieben');nativeHandle.onpointerdown({button:0,pointerId:10,clientX:20,clientY:30,preventDefault(){}});nativeHandle.onpointermove({pointerId:10,clientX:340,clientY:180});nativeHandle.onpointerup();f.ids.get('hudSave').onclick();saved=JSON.parse(f.storage.get('olc-hud-v1'));assert.ok(saved.desktop.groups.bottom.x>0);assert.equal(saved.desktop.vitals.dock,'bottom');
+f.open();choose('@bottom');f.ids.get('hudResetOne').onclick();assert.equal(f.ids.get('hudVitalsPanel').classList.contains('hud-native-suppressed'),false);f.ids.get('hudSave').onclick();assert.equal(JSON.parse(f.storage.get('olc-hud-v1')).desktop.groups.bottom,undefined);
+const eight={desktop:{groups:Object.fromEntries([...Array.from({length:6},(_,i)=>['group'+(i+1),{...q,name:'G',direction:'row'}]),['bottom',{...q,name:'B'}],['right',{removed:true}]])},touch:{}};
+const eightClean=f.hud.clean(eight);assert.equal(Object.keys(eightClean.desktop.groups).length,8);assert.equal(eightClean.desktop.groups.right.removed,true);
+console.log('PASS dragging and resetting native containers; all six custom groups coexist with both native configurations');
+const crossProfile={desktop:{groups:{bottom:{...q,name:'PC unten',direction:'row'}},vitals:{...q,dock:'bottom'},skills:{...q,dock:'bottom'},dash:{...q,dock:'bottom'},map:{...q,dock:'right'},mission:{...q,dock:'right'}},touch:{groups:{right:{...q,name:'Mobil rechts',direction:'column'}},vitals:{...q,dock:'bottom'},map:{...q,dock:'right'},mission:{...q,dock:'right'}}};
+f=fixture(crossProfile,true);
+for(let i=0;i<6;i++){
+  const touch=i%2===0;f.body.classList.toggle('touch-device',touch);f.ctx.placeWeaponHUD(touch);
+  for(const selector of ['.tac-vitals','#hudSkills','.tac-dash','.tac-map','.tac-mission']){let n=f.selectors.get(selector);while(n&&n!==f.root)n=n.parentElement;assert.equal(n,f.root,selector+' remains connected after device switch '+i)}
+  assert.equal(f.selectors.get('.tac-map').parentElement.parentElement,touch?f.root.children.find(n=>n.dataset.hudGroup==='right'):f.selectors.get('.tac-right'));
+}
+console.log('PASS switching profiles never deletes modules with a native dock and a stale custom container');
 // Exercise campaign pickup in the real game VM, then guard the endgame pickup sites.
 const {run}=require('./progression.cjs');
 run("let hudTestCalls=0;say=()=>hudTestCalls++;combatText=()=>{};acquire('snacks');assert.equal(hudTestCalls,0);");
@@ -100,4 +137,5 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 for(const snippet of ["say('Forschungskern geborgen:","say('Forschungsmodul geborgen:","say('Fracht geborgen.')","+' geborgen')"] )assert.ok(!html.includes(snippet),snippet);
 assert.ok(html.includes("say('Extraktion frei. Bonus-Ausrüstung geborgen.')"));
 console.log('PASS loot pickup bypasses radio; extraction dialogue remains');
+
 
