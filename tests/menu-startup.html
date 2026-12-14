@@ -1,0 +1,10 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Menü-Startprüfung · isoliert</title><style>body{margin:0;background:#08131c;color:#def;font:13px system-ui}nav{padding:6px;display:flex;gap:10px}button{padding:5px}iframe{border:0;width:100%;height:calc(100vh - 45px)}</style><nav><button id="hybrid">Touch-Notebook</button><button id="desktop">Desktop-PC</button><button id="phone">Smartphone</button><span id="status">Start wird geladen</span></nav><iframe id="game" title="Startmenü ohne Spielstand"></iframe><script>
+const frame=document.getElementById('game');let source='';
+function start(type){let html=source;const queries=type==='hybrid'?['(pointer:coarse)','(any-pointer:coarse)','(any-pointer:fine)','(any-hover:hover)']:type==='desktop'?['(pointer:fine)','(any-pointer:fine)','(hover:hover)','(any-hover:hover)']:['(pointer:coarse)','(any-pointer:coarse)'];
+const init="const testStorage=new Map();const localStorage={getItem:k=>testStorage.get(k)||null,setItem:(k,v)=>testStorage.set(k,v),removeItem:k=>testStorage.delete(k)};const nativeMedia=window.matchMedia.bind(window);const matchMedia=q=>q.includes('pointer:')||q.includes('hover:')?{matches:"+JSON.stringify(queries)+".includes(q),addEventListener(){}}:nativeMedia(q);";
+html=html.replace("'use strict';const $=","'use strict';"+init+'const $=');html=html.replace('<meta ','<base href="'+new URL('../',location.href).href+'"><meta ');
+html+='<script>parent.postMessage({type:"menu-start",touch:document.body.classList.contains("touch-device"),mobile:$ ("box").classList.contains("mobile-console"),title:$ ("box").querySelector("h1")?.textContent},"*")<\/script>';frame.srcdoc=html;
+}
+fetch('../index.html').then(r=>r.text()).then(s=>{source=s;start('hybrid')});for(const type of ['hybrid','desktop','phone'])document.getElementById(type).onclick=()=>start(type);
+window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data.type==='menu-start')document.getElementById('status').textContent='Start OHNE Klick: '+(e.data.mobile?'Mobiles Menü':'Desktop-Menü')});
+</script></html>
