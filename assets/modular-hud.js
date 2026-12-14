@@ -198,7 +198,7 @@
     document.body.classList.remove('hud-editing');clearRadio();apply();const back=returnTo;returnTo=null;back();
   }
   function open(back){
-    if(editor)return;clearInputs();mode='pause';editingDevice=device();draft=copy(saved);returnTo=back;
+    if(editor)return;const previousMode=mode;clearInputs();mode='pause';editingDevice=device();draft=copy(saved);returnTo=()=>{mode=previousMode;back()};
     mode='play';tacticalHUD(performance.now()+1000);mode='pause';document.body.classList.add('hud-editing');
     $('radio').innerHTML=codecMarkup('SEVI','radioText');$('radioText').textContent='Hier Einsatzleitung. Sichere den nächsten Abschnitt.';
     editor=document.createElement('section');editor.id='hudEditor';editor.setAttribute('aria-label','HUD anpassen');
@@ -219,7 +219,6 @@
     $('hudEditorToggle').onclick=()=>{const c=editor.classList.toggle('hud-editor-collapsed');$('hudEditorToggle').textContent=c?'REGLER EINBLENDEN':'REGLER AUSBLENDEN'};
     apply();options();fields();$('hudModule').focus();requestAnimationFrame(bounds);
   }
-  const originalSettings=settingsMenu;settingsMenu=function(back){originalSettings(back);const b=document.createElement('button');b.id='customizeHUD';b.textContent='HUD ANPASSEN';b.onclick=()=>open(()=>settingsMenu(back));($('box').querySelector('.mobile-footer')||$('box').querySelector('.footerui')).prepend(b)};
   const originalPlacement=placeWeaponHUD;placeWeaponHUD=function(touch){if(editor)return;for(const m of modules)restore(m);originalPlacement(touch);apply()};
   const mapButton=$('mobileMap');if(mapButton){const originalMap=mapButton.onclick;mapButton.onclick=function(e){const n=groupNodes.get('right');if(n){const open=n.classList.toggle('mobile-map-open');mapButton.setAttribute('aria-expanded',String(open));if(editor)bounds()}else originalMap?.call(this,e)}}
   window.addEventListener('keydown',e=>{if(!editor)return;if(e.key==='Escape'){e.preventDefault();close(false)}e.stopImmediatePropagation()},{capture:true});
