@@ -1,0 +1,59 @@
+/* Compact defaults; custom placements are confined to the game viewport. */
+body.desktop-device #weaponHUD:not(.hud-detached){position:absolute;left:1.4%;top:2%;bottom:auto;right:auto;width:190px;max-width:25%;padding:6px 10px;background:#0a1c25ba;border:1px solid #54838c80;border-radius:5px;box-sizing:border-box}
+body.desktop-device #weaponHUD #hudWeaponArt svg{width:110px;height:38px}
+body.desktop-device #weaponHUD #weapon{font-size:13px}
+body.desktop-device #weaponHUD .element-label{font-size:10px}
+body.desktop-device #weaponHUD .tac-weapon-foot{font-size:11px}
+body.desktop-device .tac-brand{display:none}
+body.desktop-device .tac-agent{display:none}
+body.desktop-device .tac-bottom{width:min(72%,1050px);padding:8px 14px}
+body.desktop-device .tac-right{width:clamp(170px,19%,265px)}
+body.desktop-device .tac-mission{padding:8px 10px;background:#08182085;box-shadow:none;font-size:12px;line-height:1.35;border-color:#78b5bc55}
+body.desktop-device .tac-mission #objective{font-size:14px;line-height:1.3;margin:5px 0}
+body.desktop-device .tac-mission #missionnum,body.desktop-device .tac-mission #hostiles,body.desktop-device .tac-mission #hudLoot{font-size:11px}
+body.desktop-device .tac-mission .tac-section{font-size:12px}
+body.desktop-device #radio{position:absolute;top:calc((100dvh - min(56.25vw,100dvh))/2 + min(56.25vw,100dvh)*.02 + 116px);left:calc((100vw - min(100vw,177.777dvh))/2 + min(100vw,177.777dvh)*.014);bottom:auto;width:310px;max-width:32vw;padding:0;background:none;border:0;pointer-events:none}
+body.desktop-device #radio .codec{padding:7px 30px 7px 8px;gap:8px;min-height:0;background:#081820bf;border-radius:5px;box-shadow:none}
+body.desktop-device #radio .codec-portrait{flex:0 0 34px}
+body.desktop-device #radio .codec-portrait small,body.desktop-device #radio .codec-heading span,body.desktop-device #radio .codec-signal{display:none}
+body.desktop-device #radio .codec-heading{padding:0 0 3px;gap:4px}
+body.desktop-device #radio .codec-heading strong{font-size:11px}
+body.desktop-device #radio .codec-content{gap:4px}
+body.desktop-device #radio .codec-text{font-size:12px;line-height:1.35;min-height:0;max-height:100px;overflow-y:auto;pointer-events:auto}
+body.desktop-device #radio .radio-mobile-action{display:block;position:absolute;right:3px;min-width:22px;min-height:22px;padding:1px;pointer-events:auto}
+body.desktop-device #radio #radioDismiss{top:3px}
+body.desktop-device #radio #radioExpand{display:none}
+#hud .hud-custom-piece{position:absolute;transform-origin:top left;pointer-events:none;box-sizing:border-box}
+#hud .hud-custom-piece[hidden]{display:none!important}
+#hud .hud-detached{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+#hud .hud-custom-piece .tac-map{aspect-ratio:1}
+#hud .hud-custom-piece #radio{font-size:12px}
+#hud .hud-custom-piece > #radio.hud-detached{top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;width:100%!important;max-width:none!important}
+#hud .hud-custom-piece > #hudSkills.hud-detached,#hud .hud-custom-piece > .tac-dash.hud-detached{display:flex}
+body.desktop-device #hud:not(.tac-safe) .tac-bottom:not(:has(> .tac-vitals,> .tac-skills,> .tac-dash)){display:none}
+#hud .hud-custom-piece .tac-vitals,#hud .hud-custom-piece #hudSkills,#hud .hud-custom-piece .tac-dash{background:#0b2029b3;padding:6px;border:1px solid #54838c66}
+#hudEditor{position:fixed;inset:0;z-index:30;pointer-events:none;font:13px system-ui,sans-serif;color:#ddf1f2}
+#hudEditor .hud-editor-controls{pointer-events:auto;position:absolute;right:12px;bottom:12px;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;background:#07151bf5;border:1px solid #75c9cc;border-radius:8px;box-shadow:0 5px 28px #0008;box-sizing:border-box}
+#hudEditor h2{font:700 17px system-ui;margin:0 0 5px}
+#hudEditor p{font-size:12px;line-height:1.4;margin:6px 0;color:#b6cbd1}
+#hudEditor label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0}
+#hudEditor input[type=range]{width:145px;min-width:0}
+#hudEditor select{width:100%;padding:6px;background:#122d37;color:#e3f5f5}
+#hudEditor button{min-height:32px;padding:5px 8px;font-size:11px;letter-spacing:0}
+#hudEditor .hud-editor-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+#hudEditor .hud-editor-actions button{flex:1}
+#hudEditor .hud-editor-primary{background:#1b666a}
+#hudEditor .hud-editor-status{color:#ffd58a;min-height:1.4em}
+#hudEditor .hud-editor-toggle{position:fixed;right:12px;top:8px;pointer-events:auto}
+#hudEditor.hud-editor-collapsed .hud-editor-controls{display:none}
+#hud .hud-edit-handle{position:absolute;pointer-events:auto;touch-action:none;border:1px dashed #90d6df;background:#62ccd508;cursor:move;box-sizing:border-box;z-index:20;min-width:24px;min-height:22px;padding:0;border-radius:3px}
+#hud .hud-edit-handle[aria-pressed=true]{border:2px solid #ffdb80;background:#ffe6a312}
+#hud .hud-edit-handle span{position:absolute;left:0;top:0;font:10px system-ui;background:#071820e8;color:#dffaff;padding:2px 4px;white-space:nowrap}
+body.hud-editing #panel,body.hud-editing #pause,body.hud-editing #touch,body.hud-editing #hudTools{display:none!important}
+body.hud-editing #hud{display:block!important}
+body.hud-editing #radio:not(:empty){display:block!important}
+body.hud-editing #hud .tac-vitals,body.hud-editing #hud #weaponHUD,body.hud-editing #hud #hudSkills,body.hud-editing #hud .tac-dash,body.hud-editing #hud .tac-map{display:flex}
+body.hud-editing #hud .tac-mission{display:block;max-height:none}
+body.hud-editing #hud .hud-custom-piece[hidden]{display:block!important;opacity:.25!important}
+body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > .tac-vitals,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > #weaponHUD,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > #hudSkills,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > .tac-dash{display:none!important}
+@media(max-height:500px){#hudEditor .hud-editor-controls{font-size:11px;width:265px;padding:8px}#hudEditor label{margin:4px 0}#hudEditor p{margin:3px 0}#hudEditor input[type=range]{width:130px}}

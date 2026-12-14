@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>HUD-Vorschau · isolierter Spielstand</title>
+<style>body{margin:0;background:#08131c;color:#def;font:13px system-ui}nav{display:flex;gap:8px;padding:8px;flex-wrap:wrap}button{padding:7px}iframe{display:block;border:1px solid #527980;width:100%;height:calc(100vh - 54px);box-sizing:border-box}pre{white-space:pre-wrap}</style>
+<nav><button id="desktop">Desktop</button><button id="mobile">Smartphone 844 × 390</button><button id="portrait">Smartphone 390 × 844</button><button id="edit">HUD anpassen</button><button id="speech">Funk testen</button><button id="loot">Loot aufnehmen</button><button id="measure">Messwerte</button></nav><iframe id="game" title="Isolierte HUD-Vorschau"></iframe><pre id="report"></pre>
+<script>
+const frame=document.getElementById('game');
+fetch('../index.html').then(r=>r.text()).then(html=>{
+ const base=new URL('../',location.href).href;
+ html=html.replace("'use strict';const $=", "'use strict';const localStorage={getItem:k=>window.localStorage.getItem('olc-hud-preview:'+k),setItem:(k,v)=>window.localStorage.setItem('olc-hud-preview:'+k,v),removeItem:k=>window.localStorage.removeItem('olc-hud-preview:'+k)};const $=");
+ html=html.replace('<meta ', '<base href="'+base+'"><meta ');
+ html+='<script>reduced=true;load(0);hide();tacticalHUD(performance.now()+1000);say("Hier Einsatzleitung. Sichere den nächsten Abschnitt und halte die Schleuse frei.");window.addEventListener("message",e=>{if(e.source!==parent)return;if(e.data==="edit")OLCHud.open(hide);if(e.data==="speech")say("Hier Einsatzleitung. Sichere den nächsten Abschnitt und halte die Schleuse frei.");if(e.data==="loot")acquire("snacks");if(e.data==="desktop")setInputMode(false);if(e.data==="mobile"||e.data==="portrait")setInputMode(true);if(e.data==="measure"){const ids=["weaponHUD","radio","hudVitalsPanel"];parent.postMessage({measure:ids.map(id=>{const r=document.getElementById(id).getBoundingClientRect();return{id,x:r.x,y:r.y,width:r.width,height:r.height}}),hud:window.localStorage.getItem("olc-hud-preview:olc-hud-v1"),errors:window.previewErrors||[]},"*")}});<\/script>';
+ frame.srcdoc=html;
+});
+for(const id of ['edit','speech','loot','measure'])document.getElementById(id).onclick=()=>frame.contentWindow.postMessage(id,'*');
+for(const id of ['desktop','mobile','portrait'])document.getElementById(id).onclick=()=>{frame.style.width=id==='desktop'?'100%':id==='mobile'?'844px':'390px';frame.style.height=id==='desktop'?'calc(100vh - 54px)':id==='mobile'?'390px':'844px';frame.contentWindow.postMessage(id,'*')};
+window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data.measure)document.getElementById('report').textContent=JSON.stringify(e.data,null,2)});
+</script></html>
