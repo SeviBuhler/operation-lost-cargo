@@ -33,6 +33,7 @@ const q={x:.3,y:.2,width:.2,scale:.8,opacity:.6,visible:true};
 let f=fixture({desktop:{weapon:q},touch:{}});
 assert.equal(f.selectors.get('#weaponHUD').parentElement.dataset.hudModule,'weapon');
 assert.equal(f.selectors.get('.tac-vitals').parentElement,f.root.children[0]);
+f.ctx.settingsMenu(()=>{});assert.ok(f.ids.get('box').querySelector().children.some(n=>n.textContent==='HUD ANPASSEN'));
 f.open();assert.equal(f.ids.get('hudScale').value,80);assert.equal(f.ctx.mode,'pause');
 f.ids.get('hudX').oninput({target:{value:'70'}});assert.equal(f.ids.get('hudX').value,70);
 f.ids.get('hudCancel').onclick();assert.equal(f.back,1);assert.equal(JSON.parse(f.storage.get('olc-hud-v1')).desktop.weapon.x,.3);

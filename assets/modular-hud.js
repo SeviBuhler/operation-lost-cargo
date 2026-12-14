@@ -93,7 +93,7 @@
     apply();fields();$('hudModule').focus();requestAnimationFrame(bounds);
   }
   const originalSettings=settingsMenu;
-  settingsMenu=function(back){originalSettings(back);const button=document.createElement('button');button.id='customizeHUD';button.textContent='HUD ANPASSEN';button.onclick=()=>open(()=>settingsMenu(back));$('box').querySelector('.footerui').prepend(button)};
+  settingsMenu=function(back){originalSettings(back);const button=document.createElement('button');button.id='customizeHUD';button.textContent='HUD ANPASSEN';button.onclick=()=>open(()=>settingsMenu(back));($('box').querySelector('.mobile-footer')||$('box').querySelector('.footerui')).prepend(button)};
   const originalPlacement=placeWeaponHUD;
   placeWeaponHUD=function(touch){if(editor)return;for(const m of modules)restore(m);originalPlacement(touch);apply()};
   // Capture prevents game/menu hotkeys from acting while the layout editor is open.
