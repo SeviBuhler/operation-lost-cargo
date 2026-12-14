@@ -57,3 +57,45 @@ body.hud-editing #hud .tac-mission{display:block;max-height:none}
 body.hud-editing #hud .hud-custom-piece[hidden]{display:block!important;opacity:.25!important}
 body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > .tac-vitals,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > #weaponHUD,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > #hudSkills,body:not(.hud-editing) #hud.tac-safe .hud-custom-piece > .tac-dash{display:none!important}
 @media(max-height:500px){#hudEditor .hud-editor-controls{font-size:11px;width:265px;padding:8px}#hudEditor label{margin:4px 0}#hudEditor p{margin:3px 0}#hudEditor input[type=range]{width:130px}}
+/* Docked elements take part in their container's flex layout. */
+#hud .hud-group{position:absolute;display:flex;align-items:center;gap:8px;padding:9px;min-height:50px;background:#0b2029bd;border:1px solid #74b4bd80;border-radius:6px;box-sizing:border-box;transform-origin:top left;pointer-events:none}
+#hud .hud-group[hidden]{display:none!important}
+#hud .hud-group:empty{display:none}
+body.hud-editing #hud .hud-group{display:flex!important}
+body.hud-editing #hud .hud-group[hidden]{opacity:.25!important}
+#hud .hud-custom-piece.hud-docked-piece{position:relative;inset:auto!important;transform:none!important;min-width:0;max-width:100%;align-self:stretch;box-sizing:border-box}
+#hud .hud-docked-piece > .hud-detached{height:auto;min-height:0}
+#hud .hud-group[style*="column"] > .hud-docked-piece,#hud .tac-right > .hud-docked-piece{width:100%}
+#hud .hud-docked-piece > .tac-vitals,#hud .hud-docked-piece > #hudSkills,#hud .hud-docked-piece > .tac-dash{background:none;border:0;padding:5px}
+#hud .hud-custom-piece .tac-vitalbars{flex:1;min-width:0}
+#hud .hud-custom-piece .tac-vitalbars .hpbar{width:100%}
+#hud .tac-bottom:has(> .hud-docked-piece){display:flex!important}
+#hud .tac-right > #hudAlert,#hud .tac-bottom > #hudShipHint{order:99}
+#hud .hud-dock-outline{position:absolute;z-index:17;pointer-events:none;border:1px dashed #79b3c8aa;border-radius:5px;background:#397a8e12;color:#a6dce5;font:10px system-ui;text-align:left;vertical-align:top;padding:2px 5px;box-sizing:border-box;min-height:30px;white-space:nowrap}
+#hud .hud-group-handle{z-index:18;pointer-events:auto;touch-action:none;cursor:move;border-style:solid;background:transparent;display:flex;align-items:flex-start;justify-content:flex-start}
+#hud .hud-group-selected{border-color:#ffdb80;box-shadow:0 0 0 1px #ffdb80}
+#hud .hud-drop-active{border:2px solid #68fff1;background:#4bffdc28;box-shadow:0 0 14px #58e5d66b}
+#hudDropMarker{position:absolute;pointer-events:none;z-index:23;background:#ffffa3;box-shadow:0 0 8px #71ffee}
+#hudDropMarker[hidden]{display:none!important}
+body.hud-editing #hud #hudVitalsPanel{display:flex!important;min-height:64px;clip-path:none}
+body.hud-editing #hud .tac-right{min-height:80px}
+#hudEditor [hidden]{display:none!important}
+#hudEditor input[type=text],#hudEditor #hudGroupName{max-width:165px;min-width:0;padding:4px;background:#122d37;color:#e3f5f5;border:1px solid #496a76}
+#hudEditor #hudDirection{width:150px}
+#hudEditor #hudModuleDock,#hudEditor #hudGroupControls{border-bottom:1px solid #45636b;padding-bottom:7px;margin-bottom:7px}
+#hudEditor input:disabled{opacity:.35}
+#hudEditor .hud-editor-controls{scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain}
+#hudEditor .hud-editor-controls label,#hudEditor p{touch-action:pan-y}
+#hud .hud-group{flex-wrap:wrap}
+#hud .hud-docked-piece[data-hud-module="vitals"]{min-width:min(100%,190px)}
+#hud .hud-docked-piece[data-hud-module="skills"]{min-width:min(100%,100px)}
+#hud .hud-docked-piece[data-hud-module="dash"]{min-width:min(100%,150px)}
+#hud .hud-custom-piece > .tac-dash.hud-detached{display:block!important}
+body.hud-editing #hud .tac-dash{display:block}
+#hud .hud-group #hudSkills{flex-wrap:wrap;gap:6px}
+#hud .hud-group .tac-skill{flex:1 1 56px}
+#hud .hud-group .tac-skill .ui-icon{max-width:100%}
+#hudEditor .hud-editor-controls{z-index:1;max-height:calc(100dvh - 60px)}
+#hudEditor .hud-editor-toggle{z-index:2}
+#hud .hud-docked-piece[data-hud-module="vitals"]{min-width:min(100%,220px)}
+

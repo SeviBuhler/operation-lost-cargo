@@ -1,11 +1,16 @@
-# HUD-Anpassung (V2.8a)
+# HUD-Gruppen (V2.9a)
 
-Unter **Einstellungen → HUD ANPASSEN** lassen sich Leben/Panzerung, Waffe, Fähigkeiten, Ausweichen, Minimap, Aufgaben und Funk einzeln verschieben, skalieren, durchsichtiger machen und ausblenden.
+Unter **Einstellungen → HUD ANPASSEN** lassen sich Leben/Panzerung, Waffe, Fähigkeiten, Ausweichen, Minimap, Aufgaben und Funk frei platzieren oder in Bereiche einrasten.
 
-Das Spiel pausiert während der Vorschau. Elemente lassen sich an ihren beschrifteten Rahmen ziehen; alternativ stehen Positionsregler zur Verfügung. Über „Regler ausblenden“ bleibt die gesamte Vorschau zugänglich. Speichern übernimmt das Layout. Abbrechen oder Escape verwirft Änderungen. Zurücksetzen gilt wahlweise für den gewählten Bereich oder alle Bereiche des aktiven Geräteprofils.
+- Zurück in die untere Leiste oder den rechten Bereich: Element auf den markierten Bereich ziehen. Der Bereich leuchtet auf; eine helle Linie zeigt den Einfügeplatz. Loslassen rastet ein.
+- Alternativ ein Element auswählen, unter **Einrasten in** einen Bereich wählen und **EINRASTEN / LÖSEN** drücken. **FRÜHER / SPÄTER** ändert die Reihenfolge.
+- **+ NEUER BEREICH** erstellt eine eigene Gruppe. Bis zu sechs Gruppen je Geräteprofil sind möglich. Gruppen können benannt werden und Elemente nebeneinander oder untereinander anzeigen.
+- Eine Gruppe am Rand verschieben oder in **Element / Gruppe** auswählen. Position, Breite, Grösse, Deckkraft und Sichtbarkeit gelten gemeinsam für ihre Elemente. Schmale Zeilen brechen um.
+- Elemente lassen sich wieder aus Gruppen ziehen. **BEREICH AUFLÖSEN** legt ihre Elemente frei ab. **AUSWAHL ZURÜCKSETZEN** bringt ein Element an seinen ursprünglichen Platz.
+- **REGLER AUSBLENDEN** schafft Platz zum Ziehen. Das Spiel pausiert während der Vorschau. **SPEICHERN** übernimmt; **ABBRECHEN** oder Escape verwirft Änderungen.
 
-Die Einstellungen bleiben unter `olc-hud-v1` lokal im Browser gespeichert, getrennt für Desktop- und Touch-Eingabe. Sie verändern keinen Spielstand. Positionen beziehen sich auf die Spielfläche und werden bei Fenstergrössenänderungen an deren Ränder begrenzt. Bei einem Speicherfehler bleibt der Editor für einen erneuten Versuch geöffnet.
+Desktop- und Touch-Layouts bleiben getrennt unter `olc-hud-v1` gespeichert. Bereits gespeicherte freie Platzierungen werden übernommen. Gruppen gehören zum Layout und verändern keinen Spielstand. Bei Speicherfehlern bleibt der Editor für einen erneuten Versuch geöffnet. Positionen werden bei Fenstergrössenänderungen an die Spielfläche begrenzt.
 
-Die Standardansicht zeigt die kompakte Waffe am Desktop oben links und echte Funkmeldungen darunter. Beute-Abholmeldungen erscheinen als kurze Welttexte statt als Funk. Die Aufgabenanzeige ist kleiner und hat einen transparenteren Hintergrund. Die Touch-Steuerung verwendet weiter die vorhandenen Bedienelemente.
+Die Standardansicht zeigt die kompakte Waffe oben links und Funkmeldungen darunter. Beuteaufnahme verwendet kurze Welttexte statt Funk. Die Touch-Steuerung verwendet ihre vorhandenen Bedienelemente.
 
-Prüfungen: `node tests/modular-hud.cjs`, `node tests/presentation.cjs`, `node tests/drone-swarm.cjs`. Die Browser-Vorschau `tests/hud-preview.html` verwendet eigene, mit `olc-hud-preview:` präfixierte Speicherschlüssel. So lassen sich Desktop, Smartphone im Querformat und Smartphone im Hochformat prüfen, ohne einen normalen Spielstand zu verändern.
+Prüfungen: `node tests/modular-hud.cjs`, `node tests/input-mode.cjs`, `node tests/progression.cjs`. `tests/hud-preview.html` verwendet eigene mit `olc-hud-preview:` präfixierte Speicherschlüssel. Dort lassen sich Ziehen, erneutes Andocken, Gruppen, Grössenänderungen, Speichern, Neuladen und getrennte Geräteprofile ohne normalen Spielstand prüfen.

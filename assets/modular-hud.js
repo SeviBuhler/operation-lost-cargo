@@ -1,106 +1,194 @@
-/* Modular HUD: independent local preferences, never part of a run/profile save. */
+/* Independent HUD preferences. Legacy free placements remain valid. */
 (() => {
   'use strict';
-  const key='olc-hud-v1', root=$('hud');
-  const definitions=[['vitals','Leben & Panzerung','.tac-vitals'],['weapon','Waffe','#weaponHUD'],['skills','Fähigkeiten','#hudSkills'],['dash','Ausweichen','.tac-dash'],['map','Minimap','.tac-map'],['mission','Aufgaben','.tac-mission'],['radio','Funk','#radio']];
-  const copy=v=>JSON.parse(JSON.stringify(v));
-  const limit=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const key='olc-hud-v1',root=$('hud'),limit=(v,a,b)=>Math.min(b,Math.max(a,v)),copy=v=>JSON.parse(JSON.stringify(v));
+  const definitions=[['vitals','Leben & Panzerung','.tac-vitals','bottom'],['weapon','Waffe','#weaponHUD','free'],['skills','Fähigkeiten','#hudSkills','bottom'],['dash','Ausweichen','.tac-dash','bottom'],['map','Minimap','.tac-map','right'],['mission','Aufgaben','.tac-mission','right'],['radio','Funk','#radio','free']];
+  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   function clean(raw){
-    const out={desktop:{},touch:{}};
-    for(const device of ['desktop','touch'])for(const [id] of definitions){
-      const q=raw?.[device]?.[id];
-      if(!q||![q.x,q.y,q.scale,q.opacity,q.width].every(Number.isFinite))continue;
-      out[device][id]={x:limit(q.x,0,1),y:limit(q.y,0,1),scale:limit(q.scale,.5,1.6),opacity:limit(q.opacity,.2,1),width:limit(q.width,.03,.9),visible:q.visible!==false};
+    const out={desktop:{groups:{}},touch:{groups:{}}};
+    for(const device of ['desktop','touch']){
+      const p=out[device],input=raw?.[device];
+      for(const [id,g] of Object.entries(input?.groups||{}).slice(0,6)){
+        if(!/^group[1-6]$/.test(id)||!g||![g.x,g.y,g.width,g.scale,g.opacity].every(Number.isFinite))continue;
+        p.groups[id]={name:String(g.name||'Bereich').slice(0,24),x:limit(g.x,0,1),y:limit(g.y,0,1),width:limit(g.width,.1,.9),scale:limit(g.scale,.5,1.6),opacity:limit(g.opacity,.2,1),visible:g.visible!==false,direction:g.direction==='column'?'column':'row'};
+      }
+      for(const [id] of definitions){
+        const q=input?.[id];if(!q||![q.x,q.y,q.scale,q.opacity,q.width].every(Number.isFinite))continue;
+        p[id]={x:limit(q.x,0,1),y:limit(q.y,0,1),scale:limit(q.scale,.5,1.6),opacity:limit(q.opacity,.2,1),width:limit(q.width,.03,.9),visible:q.visible!==false};
+        if(q.dock==='bottom'||q.dock==='right'||Object.hasOwn(p.groups,q.dock))p[id].dock=q.dock;
+        if(Number.isFinite(q.order))p[id].order=limit(Math.floor(q.order),0,20);
+      }
     }
     return out;
   }
   let saved;try{saved=clean(JSON.parse(localStorage.getItem(key)))}catch{saved=clean(null)}
-  let draft=null, editor=null, selected='weapon', editingDevice=null, returnTo=null;
-  const modules=definitions.map(([id,label,selector])=>{
+  let draft=null,editor=null,selected='weapon',editingDevice=null,returnTo=null,drop=null,dragging=false;
+  const modules=definitions.map(([id,label,selector,defaultDock],index)=>{
     const node=document.querySelector(selector),home=document.createComment('HUD '+id),wrapper=document.createElement('div');
     node.before(home);wrapper.className='hud-custom-piece';wrapper.dataset.hudModule=id;
-    return {id,label,node,home,wrapper,handle:null};
+    return {id,label,node,home,wrapper,defaultDock,index,handle:null};
   });
+  const native={bottom:$('hudVitalsPanel'),right:document.querySelector('.tac-right')},groupNodes=new Map(),outlines=new Map();
   const device=()=>document.body.classList.contains('touch-device')?'touch':'desktop';
   const profile=()=> (draft||saved)[editingDevice||device()];
-  function detach(m){if(m.node.parentElement!==m.wrapper){root.appendChild(m.wrapper);m.wrapper.appendChild(m.node);m.node.classList.add('hud-detached')}}
+  const isGroup=()=>selected.startsWith('@');
+  const groupId=()=>selected.slice(1);
+  const dockOf=m=>profile()[m.id]?(profile()[m.id].dock||'free'):m.defaultDock;
+  const members=id=>modules.filter(m=>dockOf(m)===id).sort((a,b)=>(profile()[a.id]?.order??a.index)-(profile()[b.id]?.order??b.index));
+  const title=id=>id==='bottom'?'Untere Leiste':id==='right'?'Rechter Bereich':profile().groups[id]?.name||'Bereich';
+  const direction=id=>id==='right'?'column':id==='bottom'?'row':profile().groups[id]?.direction||'row';
   function restore(m){if(m.node.parentElement===m.wrapper){m.home.after(m.node);m.node.classList.remove('hud-detached');m.wrapper.remove()}}
+  function attach(m,parent){parent.appendChild(m.wrapper);if(m.node.parentElement!==m.wrapper){m.wrapper.appendChild(m.node);m.node.classList.add('hud-detached')}}
+  function place(node,q,height){
+    const b=root.getBoundingClientRect();if(!b.width||!b.height)return;
+    node.style.left=Math.max(0,Math.min(b.width*q.x,b.width-b.width*q.width*q.scale))+'px';
+    node.style.top=Math.max(0,Math.min(b.height*q.y,b.height-height))+'px';
+  }
   function position(m,q){
-    const box=root.getBoundingClientRect();if(!box.width||!box.height)return;
-    m.wrapper.style.width=(box.width*q.width)+'px';m.wrapper.style.transform='scale('+q.scale+')';
-    // Clamp the rendered rectangle; preserve the preferred position across resizes.
-    const height=m.node.getBoundingClientRect().height;
-    m.wrapper.style.left=Math.max(0,Math.min(box.width*q.x,box.width-box.width*q.width*q.scale))+'px';
-    m.wrapper.style.top=Math.max(0,Math.min(box.height*q.y,box.height-height))+'px';
-    m.wrapper.style.opacity=q.opacity;m.wrapper.hidden=!q.visible;
+    const b=root.getBoundingClientRect();Object.assign(m.wrapper.style,{width:b.width*q.width+'px',transform:'scale('+q.scale+')',zoom:'1',opacity:q.opacity,flex:'',order:''});
+    place(m.wrapper,q,m.node.getBoundingClientRect().height);m.wrapper.hidden=!q.visible;
+  }
+  function groupNode(id){
+    if(groupNodes.has(id))return groupNodes.get(id);
+    const node=document.createElement('div');node.className='hud-group';node.dataset.hudGroup=id;root.appendChild(node);groupNodes.set(id,node);return node;
   }
   function apply(){
-    for(const m of modules){const q=profile()[m.id];if(q){detach(m);position(m,q)}else restore(m)}
+    const p=profile(),b=root.getBoundingClientRect();
+    for(const [id,q] of Object.entries(p.groups)){
+      const n=groupNode(id);n.hidden=!q.visible;n.style.width=b.width*q.width+'px';n.style.transform='scale('+q.scale+')';n.style.opacity=q.opacity;n.style.flexDirection=q.direction;
+      n.classList.toggle('hud-group-empty',members(id).length===0);
+    }
+    for(const m of modules){
+      const q=p[m.id];if(!q){restore(m);continue}
+      const dock=q.dock,parent=dock?(native[dock]||groupNodes.get(dock)):root;
+      attach(m,parent||root);m.wrapper.classList.toggle('hud-docked-piece',!!dock);
+      if(dock){Object.assign(m.wrapper.style,{left:'',top:'',width:'',transform:'none',zoom:String(q.scale),opacity:q.opacity,order:String(q.order??m.index),flex:direction(dock)==='row'?(q.width*100)+' 1 140px':'0 0 auto'});m.wrapper.hidden=!q.visible}
+      else position(m,q);
+    }
+    for(const [id,node] of groupNodes){const q=p.groups[id];if(!q){node.remove();groupNodes.delete(id)}else place(node,q,node.getBoundingClientRect().height)}
     if(editor)bounds();
   }
   function capture(m){
     const r=m.node.getBoundingClientRect(),b=root.getBoundingClientRect();
-    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width,.03,.9),scale:1,opacity:1,visible:true};
+    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width,.03,.9),scale:1,opacity:profile()[m.id]?.opacity??1,visible:profile()[m.id]?.visible!==false};
   }
+  function ensure(m){return profile()[m.id]??=capture(m)}
+  function free(m){const q=capture(m);profile()[m.id]=q;return q}
+  function dock(m,target,index){
+    if(target==='free'){free(m);apply();return}
+    if(!native[target]&&!profile().groups[target])return;
+    const list=members(target).filter(n=>n!==m);
+    // Capture every existing member before changing ownership or order.
+    for(const n of list)ensure(n).dock=target;
+    ensure(m).dock=target;list.splice(limit(index??list.length,0,list.length),0,m);
+    list.forEach((n,i)=>{profile()[n.id].order=i});apply();
+  }
+  function createGroup(){
+    if(!editor)return;
+    const p=profile(),id=Array.from({length:6},(_,i)=>'group'+(i+1)).find(id=>!p.groups[id]);
+    if(!id){$('hudEditorStatus').textContent='Bis zu sechs eigene Bereiche sind möglich.';return}
+    p.groups[id]={name:'Bereich '+id.slice(-1),x:.25,y:.25,width:.5,scale:1,opacity:1,visible:true,direction:'row'};
+    selected='@'+id;apply();options();fields();return id;
+  }
+  function deleteGroup(id){
+    for(const m of members(id))free(m);
+    delete profile().groups[id];selected='weapon';apply();options();fields();
+  }
+  function outline(id){
+    if(outlines.has(id))return outlines.get(id);
+    const n=document.createElement('button');n.type='button';n.className='hud-dock-outline';root.appendChild(n);outlines.set(id,n);
+    if(id.startsWith('group')){n.classList.add('hud-group-handle');n.onclick=()=>select('@'+id);bindDrag(n,()=>select('@'+id),()=>profile().groups[id],change=>{Object.assign(profile().groups[id],change);apply();fields()},false)}
+    return n;
+  }
+  function setRect(node,r){const b=root.getBoundingClientRect();Object.assign(node.style,{left:r.left-b.left+'px',top:r.top-b.top+'px',width:Math.max(36,r.width)+'px',height:Math.max(30,r.height)+'px'})}
   function bounds(){
-    const b=root.getBoundingClientRect();
-    for(const m of modules){if(!m.handle)continue;const r=m.node.getBoundingClientRect();
-      Object.assign(m.handle.style,{left:(r.left-b.left)+'px',top:(r.top-b.top)+'px',width:Math.max(30,r.width)+'px',height:Math.max(24,r.height)+'px'});
-      m.handle.setAttribute('aria-pressed',String(m.id===selected));
+    if(!editor)return;
+    const ids=['bottom','right',...Object.keys(profile().groups)];
+    for(const id of ids){const n=outline(id),r=(native[id]||groupNodes.get(id)).getBoundingClientRect();setRect(n,r);n.textContent=title(id)+(id.startsWith('group')?' · Gruppe verschieben':' · hier einrasten');n.setAttribute('aria-label',title(id)+' als Gruppe verschieben');n.classList.toggle('hud-drop-active',drop?.id===id);n.classList.toggle('hud-group-selected',selected==='@'+id)}
+    for(const [id,n] of outlines)if(!ids.includes(id)){n.remove();outlines.delete(id)}
+    for(const m of modules){if(!m.handle)continue;setRect(m.handle,m.node.getBoundingClientRect());m.handle.setAttribute('aria-pressed',String(m.id===selected))}
+    const marker=$('hudDropMarker');if(marker){marker.hidden=!drop;if(drop){const r=drop.rect,b=root.getBoundingClientRect();Object.assign(marker.style,{left:drop.x-b.left+'px',top:drop.y-b.top+'px',width:drop.vertical?'3px':r.width+'px',height:drop.vertical?r.height+'px':'3px'});$('hudEditorStatus').textContent='Einrasten: '+title(drop.id)+' · Platz '+(drop.index+1)}}
+  }
+  function targetAt(x,y,m){
+    const targets=[...Object.keys(profile().groups).reverse(),'bottom','right'];
+    for(const id of targets){const node=native[id]||groupNodes.get(id),r=node.getBoundingClientRect();if(x<r.left-10||x>r.left+r.width+10||y<r.top-10||y>r.top+r.height+10)continue;
+      const list=members(id).filter(n=>n!==m&&profile()[n.id]?.visible!==false),vertical=direction(id)==='row';
+      let index=list.findIndex(n=>{const a=n.node.getBoundingClientRect();return vertical?x<a.left+a.width/2:y<a.top+a.height/2});if(index<0)index=list.length;
+      const next=list[index]?.node.getBoundingClientRect(),last=list.at(-1)?.node.getBoundingClientRect();
+      return {id,index,rect:r,vertical,x:vertical?(next?.left??(last?last.left+last.width:r.left+8)):r.left,y:vertical?r.top:(next?.top??(last?last.top+last.height:r.top+8))};
     }
+    return null;
+  }
+  function bindDrag(handle,pick,startValue,change,canDock,module){
+    handle.onpointerdown=e=>{
+      if(e.button!==0)return;e.preventDefault();pick();const b=root.getBoundingClientRect(),q=copy(startValue()),start={x:e.clientX,y:e.clientY};let moved=false;
+      handle.setPointerCapture(e.pointerId);
+      handle.onpointermove=ev=>{
+        if(ev.pointerId!==e.pointerId||Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<4&&!moved)return;
+        if(!moved){moved=true;dragging=true;if(canDock)profile()[module.id]=copy(q)}
+        change({x:limit(q.x+(ev.clientX-start.x)/b.width,0,1),y:limit(q.y+(ev.clientY-start.y)/b.height,0,1)});
+        drop=canDock?targetAt(ev.clientX,ev.clientY,module):null;bounds();
+      };
+      const end=commit=>{
+        handle.onpointermove=null;handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null;
+        const target=drop;drop=null;dragging=false;if(commit&&moved&&target)dock(module,target.id,target.index);bounds();fields();
+        if(editor)$('hudEditorStatus').textContent=commit&&target?'Eingerastet in '+title(target.id):'';
+      };
+      handle.onpointerup=()=>end(true);handle.onpointercancel=handle.onlostpointercapture=()=>end(false);
+    };
+  }
+  function options(){
+    $('hudModule').innerHTML=modules.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join('')+Object.entries(profile().groups).map(([id,q])=>'<option value="@'+id+'">▣ '+escape(q.name)+'</option>').join('');
+    $('hudDock').innerHTML='<option value="free">Frei platzieren</option><option value="bottom">Untere Leiste</option><option value="right">Rechter Bereich</option>'+Object.entries(profile().groups).map(([id,q])=>'<option value="'+id+'">'+escape(q.name)+'</option>').join('');
   }
   function fields(){
-    const m=modules.find(m=>m.id===selected),q=profile()[selected]||capture(m);
-    $('hudModule').value=selected;
-    for(const [id,value] of [['hudX',Math.round(q.x*100)],['hudY',Math.round(q.y*100)],['hudScale',Math.round(q.scale*100)],['hudOpacity',Math.round(q.opacity*100)]]){
-      $(id).value=value;$(id+'Value').textContent=value+'%';
-    }
-    $('hudVisible').checked=q.visible;bounds();
+    if(!editor)return;const group=isGroup(),m=modules.find(m=>m.id===selected),q=group?profile().groups[groupId()]:(profile()[selected]||capture(m));if(!q)return;
+    const docked=!group&&dockOf(m)!=='free';$('hudModule').value=selected;
+    for(const [id,value] of [['hudX',Math.round(q.x*100)],['hudY',Math.round(q.y*100)],['hudScale',Math.round(q.scale*100)],['hudOpacity',Math.round(q.opacity*100)],['hudWidth',Math.round(q.width*100)]]){$(id).value=value;$(id+'Value').textContent=value+'%'}
+    $('hudVisible').checked=q.visible;$('hudModuleDock').hidden=group;$('hudGroupControls').hidden=!group;
+    $('hudX').disabled=$('hudY').disabled=docked;$('hudDock').value=group?'free':dockOf(m);
+    if(group){$('hudGroupName').value=q.name;$('hudDirection').value=q.direction}
+    $('hudOrderBack').disabled=$('hudOrderForward').disabled=!docked;bounds();
   }
   function select(id){selected=id;fields()}
-  function edit(change){const m=modules.find(m=>m.id===selected);profile()[selected]??=capture(m);Object.assign(profile()[selected],change);apply();fields()}
+  function edit(change){
+    if(isGroup())Object.assign(profile().groups[groupId()],change);else Object.assign(ensure(modules.find(m=>m.id===selected)),change);
+    apply();fields();
+  }
+  function moveOrder(delta){const m=modules.find(m=>m.id===selected),target=dockOf(m),list=members(target),at=list.indexOf(m);dock(m,target,limit(at+delta,0,list.length-1));fields()}
   function close(commit){
     if(commit){try{localStorage.setItem(key,JSON.stringify(draft));saved=copy(draft)}catch{$('hudEditorStatus').textContent='Speichern fehlgeschlagen. Bitte erneut versuchen oder abbrechen.';return}}
-    for(const m of modules){m.handle?.remove();m.handle=null}
-    editor.remove();editor=null;draft=null;editingDevice=null;
+    for(const m of modules){m.handle?.remove();m.handle=null}for(const n of outlines.values())n.remove();outlines.clear();$('hudDropMarker')?.remove();
+    editor.remove();editor=null;draft=null;editingDevice=null;drop=null;dragging=false;
     document.body.classList.remove('hud-editing');clearRadio();apply();const back=returnTo;returnTo=null;back();
   }
   function open(back){
-    if(editor)return;
-    clearInputs();mode='pause';editingDevice=device();draft=copy(saved);returnTo=back;
-    // The game is frozen, while real HUD content and a sample transmission remain visible.
-    const old=mode;mode='play';tacticalHUD(performance.now()+1000);mode=old;
-    document.body.classList.add('hud-editing');
+    if(editor)return;clearInputs();mode='pause';editingDevice=device();draft=copy(saved);returnTo=back;
+    mode='play';tacticalHUD(performance.now()+1000);mode='pause';document.body.classList.add('hud-editing');
     $('radio').innerHTML=codecMarkup('SEVI','radioText');$('radioText').textContent='Hier Einsatzleitung. Sichere den nächsten Abschnitt.';
     editor=document.createElement('section');editor.id='hudEditor';editor.setAttribute('aria-label','HUD anpassen');
-    editor.innerHTML='<button class="hud-editor-toggle" id="hudEditorToggle">REGLER AUSBLENDEN</button><div class="hud-editor-controls"><h2>HUD anpassen · '+(editingDevice==='touch'?'Smartphone':'Desktop')+'</h2><p>Bereich anklicken und ziehen oder die Regler verwenden. Das Spiel ist pausiert.</p><label for="hudModule">Bereich</label><select id="hudModule">'+modules.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join('')+'</select>'+[['hudX','Links → rechts',0,100],['hudY','Oben → unten',0,100],['hudScale','Grösse',50,160],['hudOpacity','Deckkraft',20,100]].map(([id,label,min,max])=>'<label>'+label+' <output id="'+id+'Value"></output><input id="'+id+'" aria-label="'+label+'" type="range" min="'+min+'" max="'+max+'"></label>').join('')+'<label>Anzeigen <input type="checkbox" id="hudVisible"></label><div class="hud-editor-actions"><button id="hudResetOne">BEREICH ZURÜCKSETZEN</button><button id="hudResetAll">ALLES ZURÜCKSETZEN</button></div><p>Layouts für PC und Smartphone werden getrennt auf diesem Gerät gespeichert.</p><p role="status" id="hudEditorStatus" class="hud-editor-status"></p><div class="hud-editor-actions"><button id="hudCancel">ABBRECHEN</button><button id="hudSave" class="hud-editor-primary">SPEICHERN</button></div></div>';
-    document.body.appendChild(editor);
-    for(const m of modules){
-      const h=document.createElement('button');h.type='button';h.className='hud-edit-handle';h.innerHTML='<span>'+m.label+'</span>';h.setAttribute('aria-label',m.label+' verschieben');root.appendChild(h);m.handle=h;
-      h.onclick=()=>select(m.id);
-      h.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();select(m.id);const start={x:e.clientX,y:e.clientY,q:copy(profile()[m.id]||capture(m))},b=root.getBoundingClientRect();h.setPointerCapture(e.pointerId);
-        h.onpointermove=ev=>{if(ev.pointerId!==e.pointerId)return;edit({x:limit(start.q.x+(ev.clientX-start.x)/b.width,0,1),y:limit(start.q.y+(ev.clientY-start.y)/b.height,0,1)})};
-        h.onpointerup=h.onpointercancel=h.onlostpointercapture=()=>{h.onpointermove=null};
-      };
-    }
-    $('hudModule').onchange=e=>select(e.target.value);
-    for(const [id,prop] of [['hudX','x'],['hudY','y'],['hudScale','scale'],['hudOpacity','opacity']])$(id).oninput=e=>edit({[prop]:Number(e.target.value)/100});
+    editor.innerHTML='<button class="hud-editor-toggle" id="hudEditorToggle">REGLER AUSBLENDEN</button><div class="hud-editor-controls"><h2>HUD anpassen · '+(editingDevice==='touch'?'Smartphone':'Desktop')+'</h2><p>Elemente in einen markierten Bereich ziehen. Die helle Linie zeigt den Andockplatz. Gruppen am Rand ziehen oder unten auswählen.</p><label for="hudModule">Element / Gruppe</label><select id="hudModule"></select><div class="hud-editor-actions"><button id="hudNewGroup">+ NEUER BEREICH</button></div><div id="hudModuleDock"><label for="hudDock">Einrasten in</label><select id="hudDock"></select><div class="hud-editor-actions"><button id="hudDockApply">EINRASTEN / LÖSEN</button><button id="hudOrderBack">← FRÜHER</button><button id="hudOrderForward">SPÄTER →</button></div></div><div id="hudGroupControls"><label>Name <input id="hudGroupName" maxlength="24" aria-label="Bereichsname"></label><label>Anordnung <select id="hudDirection" aria-label="Gruppenanordnung"><option value="row">Nebeneinander</option><option value="column">Untereinander</option></select></label><button id="hudDeleteGroup">BEREICH AUFLÖSEN</button></div>'+[['hudX','Links → rechts',0,100],['hudY','Oben → unten',0,100],['hudWidth','Breite',3,90],['hudScale','Grösse',50,160],['hudOpacity','Deckkraft',20,100]].map(([id,label,min,max])=>'<label>'+label+' <output id="'+id+'Value"></output><input id="'+id+'" aria-label="'+label+'" type="range" min="'+min+'" max="'+max+'"></label>').join('')+'<label>Anzeigen <input type="checkbox" id="hudVisible"></label><div class="hud-editor-actions"><button id="hudResetOne">AUSWAHL ZURÜCKSETZEN</button><button id="hudResetAll">ALLES ZURÜCKSETZEN</button></div><p>PC- und Smartphone-Layouts werden getrennt gespeichert.</p><p role="status" id="hudEditorStatus" class="hud-editor-status"></p><div class="hud-editor-actions"><button id="hudCancel">ABBRECHEN</button><button id="hudSave" class="hud-editor-primary">SPEICHERN</button></div></div>';
+    document.body.appendChild(editor);const marker=document.createElement('div');marker.id='hudDropMarker';marker.hidden=true;root.appendChild(marker);
+    for(const m of modules){const h=document.createElement('button');h.type='button';h.className='hud-edit-handle';h.innerHTML='<span>'+m.label+'</span>';h.setAttribute('aria-label',m.label+' verschieben');root.appendChild(h);m.handle=h;h.onclick=()=>select(m.id);bindDrag(h,()=>select(m.id),()=>capture(m),change=>{Object.assign(ensure(m),change);apply();fields()},true,m)}
+    $('hudModule').onchange=e=>select(e.target.value);$('hudNewGroup').onclick=createGroup;$('hudDeleteGroup').onclick=()=>deleteGroup(groupId());
+    $('hudDockApply').onclick=()=>{dock(modules.find(m=>m.id===selected),$('hudDock').value);fields()};
+    $('hudOrderBack').onclick=()=>moveOrder(-1);$('hudOrderForward').onclick=()=>moveOrder(1);
+    $('hudGroupName').oninput=e=>{profile().groups[groupId()].name=e.target.value.slice(0,24);options();$('hudModule').value=selected;bounds()};
+    $('hudDirection').onchange=e=>edit({direction:e.target.value});
+    for(const [id,prop] of [['hudX','x'],['hudY','y'],['hudWidth','width'],['hudScale','scale'],['hudOpacity','opacity']])$(id).oninput=e=>edit({[prop]:Number(e.target.value)/100});
     $('hudVisible').onchange=e=>edit({visible:e.target.checked});
-    $('hudResetOne').onclick=()=>{delete profile()[selected];apply();fields()};
-    $('hudResetAll').onclick=()=>{draft[editingDevice]={};apply();fields()};
+    $('hudResetOne').onclick=()=>{if(isGroup()){deleteGroup(groupId());return}delete profile()[selected];apply();fields()};
+    $('hudResetAll').onclick=()=>{draft[editingDevice]={groups:{}};selected='weapon';apply();options();fields()};
     $('hudSave').onclick=()=>close(true);$('hudCancel').onclick=()=>close(false);
-    $('hudEditorToggle').onclick=()=>{const collapsed=editor.classList.toggle('hud-editor-collapsed');$('hudEditorToggle').textContent=collapsed?'REGLER EINBLENDEN':'REGLER AUSBLENDEN'};
-    apply();fields();$('hudModule').focus();requestAnimationFrame(bounds);
+    $('hudEditorToggle').onclick=()=>{const c=editor.classList.toggle('hud-editor-collapsed');$('hudEditorToggle').textContent=c?'REGLER EINBLENDEN':'REGLER AUSBLENDEN'};
+    apply();options();fields();$('hudModule').focus();requestAnimationFrame(bounds);
   }
-  const originalSettings=settingsMenu;
-  settingsMenu=function(back){originalSettings(back);const button=document.createElement('button');button.id='customizeHUD';button.textContent='HUD ANPASSEN';button.onclick=()=>open(()=>settingsMenu(back));($('box').querySelector('.mobile-footer')||$('box').querySelector('.footerui')).prepend(button)};
-  const originalPlacement=placeWeaponHUD;
-  placeWeaponHUD=function(touch){if(editor)return;for(const m of modules)restore(m);originalPlacement(touch);apply()};
-  // Capture prevents game/menu hotkeys from acting while the layout editor is open.
+  const originalSettings=settingsMenu;settingsMenu=function(back){originalSettings(back);const b=document.createElement('button');b.id='customizeHUD';b.textContent='HUD ANPASSEN';b.onclick=()=>open(()=>settingsMenu(back));($('box').querySelector('.mobile-footer')||$('box').querySelector('.footerui')).prepend(b)};
+  const originalPlacement=placeWeaponHUD;placeWeaponHUD=function(touch){if(editor)return;for(const m of modules)restore(m);originalPlacement(touch);apply()};
   window.addEventListener('keydown',e=>{if(!editor)return;if(e.key==='Escape'){e.preventDefault();close(false)}e.stopImmediatePropagation()},{capture:true});
-  window.addEventListener('resize',()=>{apply();if(editor)fields()});
+  window.addEventListener('resize',()=>{apply();fields()});
   if(typeof ResizeObserver!=='undefined'){
-    const observer=new ResizeObserver(()=>{for(const m of modules){const q=profile()[m.id];if(q)position(m,q)}if(editor)bounds()});
+    const observer=new ResizeObserver(()=>{if(dragging)return;const p=profile();for(const m of modules){const q=p[m.id];if(q&&!q.dock)position(m,q)}for(const [id,n] of groupNodes){const q=p.groups[id];if(q)place(n,q,n.getBoundingClientRect().height)}if(editor)bounds()});
     for(const m of modules)observer.observe(m.node);
   }
   window.OLCHud={open,clean,apply,isEditing:()=>!!editor};apply();
