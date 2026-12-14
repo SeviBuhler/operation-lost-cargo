@@ -812,11 +812,11 @@ function menu(section='story') {
   if(section==='endgame'){
     const unlocked=campaignComplete();
     showMainSection('endgame','Endgame',unlocked
-      ? '<div class="stack">'+uiTile('enterEndgame','mission','Endgame öffnen','An Bord der Helios neue Einsätze planen',true)
+      ? '<div class="stack">'+uiTile('enterEndgame','mission','Endgame öffnen','Direkt auf dem Deck der Helios starten',true)
         +uiTile('giftAgain','gift','Geheime Fracht ansehen','Die geborgene Fracht erneut ansehen')+'</div>'
       : '<p class="main-menu-status">Schliesse die Story ab, um Endgame freizuschalten.</p>');
     if(unlocked){
-      $('enterEndgame').onclick=()=>{expeditionHub();shipQuickMenu()};
+      $('enterEndgame').onclick=()=>expeditionHub();
       $('giftAgain').onclick=()=>showGift(false,()=>menu('endgame'));
     }
     return;
