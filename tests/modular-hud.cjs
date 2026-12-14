@@ -85,6 +85,10 @@ dragHandle.onpointerup();f.ids.get('hudSave').onclick();saved=JSON.parse(f.stora
 assert.ok(Math.abs(saved.desktop.weapon.x-340/1280)<1e-9,'drag uses initial anchor, not cumulative positions');
 assert.ok(Math.abs(saved.desktop.weapon.y-180/720)<1e-9);
 console.log('PASS repeated pointer moves preserve the original drag anchor');
+f=fixture({desktop:{weapon:{...q,scale:.75}},touch:{}});f.open();const scaledHandle=f.root.children.find(n=>n.attributes['aria-label']==='Waffe verschieben');
+scaledHandle.onpointerdown({button:0,pointerId:9,clientX:20,clientY:30,preventDefault(){}});scaledHandle.onpointermove({pointerId:9,clientX:340,clientY:180});scaledHandle.onpointerup();f.ids.get('hudSave').onclick();
+assert.equal(JSON.parse(f.storage.get('olc-hud-v1')).desktop.weapon.scale,.75);
+console.log('PASS dragging preserves an element\'s individual scale');
 const unsafe={desktop:{groups:{group1:{name:'Valid',x:2,y:-1,width:2,scale:3,opacity:0,direction:'bad'},bad:{x:0}},weapon:{...q,dock:'bad'},vitals:{...q,dock:'group1',order:7.9}},touch:{}};
 const validated=f.hud.clean(unsafe);assert.equal(validated.desktop.groups.group1.width,.9);assert.equal(validated.desktop.groups.group1.x,1);assert.equal(validated.desktop.groups.group1.direction,'row');assert.equal(validated.desktop.weapon.dock,undefined);assert.equal(validated.desktop.vitals.dock,'group1');assert.equal(validated.desktop.vitals.order,7);
 f=fixture();f.open();for(let i=0;i<6;i++)f.ids.get('hudNewGroup').onclick();assert.equal(f.ids.get('hudNewGroup').onclick(),undefined);assert.match(f.ids.get('hudEditorStatus').textContent,/sechs/);f.ids.get('hudCancel').onclick();assert.equal(f.root.children.some(n=>n.dataset.hudGroup),false);

@@ -69,8 +69,8 @@
     if(editor)bounds();
   }
   function capture(m){
-    const r=m.node.getBoundingClientRect(),b=root.getBoundingClientRect();
-    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width,.03,.9),scale:1,opacity:profile()[m.id]?.opacity??1,visible:profile()[m.id]?.visible!==false};
+    const r=m.node.getBoundingClientRect(),b=root.getBoundingClientRect(),scale=profile()[m.id]?.scale??1;
+    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width/scale,.03,.9),scale,opacity:profile()[m.id]?.opacity??1,visible:profile()[m.id]?.visible!==false};
   }
   function ensure(m){return profile()[m.id]??=capture(m)}
   function free(m){const q=capture(m);profile()[m.id]=q;return q}
