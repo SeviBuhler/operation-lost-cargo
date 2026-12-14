@@ -45,7 +45,9 @@
   const customIds=()=>Object.keys(profile().groups).filter(id=>!isNative(id));
   function captureArea(id){
     const r=areaNode(id).getBoundingClientRect(),b=root.getBoundingClientRect();
-    return {name:id==='bottom'?'Untere Leiste':'Rechter Bereich',x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width,.1,.9),scale:1,opacity:1,visible:true,direction:direction(id)};
+    const fallback=id==='bottom'?{x:.14,y:.8,width:.72}:{x:.78,y:.025,width:.2};
+    const bounds=r.width&&b.width?{x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width,.1,.9)}:fallback;
+    return {name:title(id),...bounds,scale:1,opacity:1,visible:true,direction:direction(id)};
   }
   function groupSettings(id){const q=profile().groups[id];return q?.removed?{...captureArea(id),removed:true}:q||captureArea(id)}
   function ensureGroup(id){
@@ -65,14 +67,18 @@
   }
   function position(m,q){
     const b=root.getBoundingClientRect();Object.assign(m.wrapper.style,{width:b.width*q.width+'px',transform:'scale('+q.scale+')',zoom:'1',opacity:q.opacity,flex:'',order:''});
-    place(m.wrapper,q,m.node.getBoundingClientRect().height);m.wrapper.hidden=!q.visible;
+    m.wrapper.hidden=!q.visible;
+    place(m.wrapper,q,m.node.getBoundingClientRect().height);
   }
   function groupNode(id){
     if(groupNodes.has(id))return groupNodes.get(id);
-    const node=document.createElement('div');node.className='hud-group';node.dataset.hudGroup=id;root.appendChild(node);groupNodes.set(id,node);return node;
+    const node=document.createElement('div');node.className='hud-group';node.dataset.hudGroup=id;root.appendChild(node);groupNodes.set(id,node);
+    observer?.observe(node);
+    return node;
   }
   function apply(){
     const p=profile(),b=root.getBoundingClientRect();
+    if(!b.width||!b.height)return;
     // Hydrate default members before suppressing the original container.
     for(const id of Object.keys(native))if(p.groups[id]){
       for(const m of modules.filter(m=>!p[m.id]&&m.defaultDock===id)){if(p.groups[id].removed)free(m);else {ensure(m).dock=id;ensure(m).order=m.index}}
@@ -80,7 +86,7 @@
     for(const [id,node] of Object.entries(native))node.classList.toggle('hud-native-suppressed',!!p.groups[id]);
     for(const [id,q] of Object.entries(p.groups)){
       if(q.removed)continue;
-      const n=groupNode(id);n.hidden=!q.visible;n.style.width=b.width*q.width+'px';n.style.transform='scale('+q.scale+')';n.style.opacity=q.opacity;n.style.flexDirection=q.direction;
+      const n=groupNode(id);n.hidden=!q.visible;n.style.width=q.width*100+'%';n.style.transform='scale('+q.scale+')';n.style.opacity=q.opacity;n.style.flexDirection=q.direction;
       n.classList.toggle('hud-group-empty',members(id).length===0);
     }
     for(const m of modules){
@@ -91,16 +97,33 @@
         const mapWidth=dock==='right'&&m.id==='map'?Math.min(100,q.width/(p.groups.right?.width||native.right.getBoundingClientRect().width/b.width||1)*100)+'%':'';
         Object.assign(m.wrapper.style,{left:'',top:'',width:mapWidth,transform:'none',zoom:String(q.scale),opacity:q.opacity,order:String(q.order??m.index),flex:direction(dock)==='row'?(q.width*100)+' 1 140px':'0 0 auto'});m.wrapper.hidden=!q.visible;
       }
-      else position(m,q);
     }
     for(const extra of nativeExtra){const node=p.groups[extra.area]&&!p.groups[extra.area].removed?groupNodes.get(extra.area):null;if(node){if(extra.node.parentElement!==node)node.appendChild(extra.node)}else if(extra.node.parentElement!==extra.home.parentElement)extra.home.after(extra.node)}
-    for(const [id,node] of groupNodes){const q=p.groups[id];if(!q||q.removed){node.remove();groupNodes.delete(id)}else place(node,q,node.getBoundingClientRect().height)}
-    for(const [id,node] of Object.entries(native))node.classList.toggle('hud-native-suppressed',!!p.groups[id]);
-    if(editor)bounds();
+    for(const [id,node] of groupNodes){
+      if(p.groups[id]&&!p.groups[id].removed)continue;
+      observer?.unobserve(node);
+      node.remove();
+      groupNodes.delete(id);
+    }
+    syncMap();
+    layout();
+  }
+  function layout(){
+    if(!root.clientWidth||!root.clientHeight)return;
+    const p=profile();
+    for(const m of modules){const q=p[m.id];if(q&&!q.dock)position(m,q)}
+    for(const [id,node] of groupNodes){
+      if(!node.hidden)place(node,p.groups[id],node.getBoundingClientRect().height);
+    }
+    bounds();
   }
   function capture(m){
-    const r=m.node.getBoundingClientRect(),b=root.getBoundingClientRect(),scale=profile()[m.id]?.scale??1;
-    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width/scale,.03,.9),scale,opacity:profile()[m.id]?.opacity??1,visible:profile()[m.id]?.visible!==false};
+    const r=m.node.getBoundingClientRect(),b=root.getBoundingClientRect(),previous=profile()[m.id],scale=previous?.scale??1;
+    if(!r.width||!b.width||!b.height){
+      const area=profile().groups[dockOf(m)]||captureArea(isNative(m.defaultDock)?m.defaultDock:'bottom');
+      return {x:previous?.x??area.x,y:previous?.y??area.y,width:previous?.width??.15,scale,opacity:previous?.opacity??1,visible:previous?.visible!==false};
+    }
+    return {x:limit((r.left-b.left)/b.width,0,1),y:limit((r.top-b.top)/b.height,0,1),width:limit(r.width/b.width/scale,.03,.9),scale,opacity:previous?.opacity??1,visible:previous?.visible!==false};
   }
   function ensure(m){return profile()[m.id]??=capture(m)}
   function free(m){const q=capture(m);profile()[m.id]=q;return q}
@@ -131,22 +154,43 @@
     n.classList.add('hud-group-handle');n.onclick=()=>select('@'+id);bindDrag(n,()=>select('@'+id),()=>groupSettings(id),change=>{Object.assign(ensureGroup(id),change);apply();fields()},false);
     return n;
   }
+  function areaBounds(id){
+    const r=areaNode(id).getBoundingClientRect();
+    if(r.width&&r.height)return r;
+    const b=root.getBoundingClientRect(),q=groupSettings(id);
+    const width=b.width*q.width*q.scale,height=30;
+    return {left:b.left+limit(b.width*q.x,0,Math.max(0,b.width-width)),
+      top:b.top+limit(b.height*q.y,0,Math.max(0,b.height-height)),width,height};
+  }
   function setRect(node,r){const b=root.getBoundingClientRect();Object.assign(node.style,{left:r.left-b.left+'px',top:r.top-b.top+'px',width:Math.max(36,r.width)+'px',height:Math.max(30,r.height)+'px'})}
   function bounds(){
     if(!editor)return;
     const ids=['bottom','right',...customIds()].filter(id=>!profile().groups[id]?.removed);
-    for(const id of ids){const n=outline(id),r=areaNode(id).getBoundingClientRect();setRect(n,r);n.textContent=title(id)+' · Bereich verschieben / einrasten';n.setAttribute('aria-label',title(id)+' als Gruppe verschieben');n.classList.toggle('hud-drop-active',drop?.id===id);n.classList.toggle('hud-group-selected',selected==='@'+id)}
+    for(const id of ids){const n=outline(id),r=areaBounds(id);setRect(n,r);n.textContent=title(id)+' · Bereich verschieben / einrasten';n.setAttribute('aria-label',title(id)+' als Gruppe verschieben');n.classList.toggle('hud-drop-active',drop?.id===id);n.classList.toggle('hud-group-selected',selected==='@'+id)}
     for(const [id,n] of outlines)if(!ids.includes(id)){n.remove();outlines.delete(id)}
-    for(const m of modules){if(!m.handle)continue;setRect(m.handle,m.node.getBoundingClientRect());m.handle.setAttribute('aria-pressed',String(m.id===selected))}
-    const marker=$('hudDropMarker');if(marker){marker.hidden=!drop;if(drop){const r=drop.rect,b=root.getBoundingClientRect();Object.assign(marker.style,{left:drop.x-b.left+'px',top:drop.y-b.top+'px',width:drop.vertical?'3px':r.width+'px',height:drop.vertical?r.height+'px':'3px'});$('hudEditorStatus').textContent='Einrasten: '+title(drop.id)+' · Platz '+(drop.index+1)}}
+    for(const m of modules){
+      if(!m.handle)continue;
+      const r=m.node.getBoundingClientRect();
+      const slot=m.wrapper.getBoundingClientRect();
+      const rect=r.width&&r.height?r:slot;
+      m.handle.hidden=!rect.width||!rect.height;
+      if(!m.handle.hidden)setRect(m.handle,rect);
+      m.handle.setAttribute('aria-pressed',String(m.id===selected));
+    }
+    const marker=$('hudDropMarker');if(marker){marker.hidden=!drop;if(drop){const r=drop.rect,b=root.getBoundingClientRect();Object.assign(marker.style,{left:drop.x-b.left+'px',top:drop.y-b.top+'px',width:drop.vertical?'3px':r.width+'px',height:drop.vertical?drop.height+'px':'3px'});$('hudEditorStatus').textContent='Einrasten: '+title(drop.id)+' · Platz '+(drop.index+1)}}
   }
   function targetAt(x,y,m){
     const targets=[...customIds().reverse(),'bottom','right'].filter(id=>!profile().groups[id]?.removed);
-    for(const id of targets){const node=areaNode(id),r=node.getBoundingClientRect();if(x<r.left-10||x>r.left+r.width+10||y<r.top-10||y>r.top+r.height+10)continue;
-      const list=members(id).filter(n=>n!==m&&profile()[n.id]?.visible!==false),vertical=direction(id)==='row';
-      let index=list.findIndex(n=>{const a=n.node.getBoundingClientRect();return vertical?x<a.left+a.width/2:y<a.top+a.height/2});if(index<0)index=list.length;
-      const next=list[index]?.node.getBoundingClientRect(),last=list.at(-1)?.node.getBoundingClientRect();
-      return {id,index,rect:r,vertical,x:vertical?(next?.left??(last?last.left+last.width:r.left+8)):r.left,y:vertical?r.top:(next?.top??(last?last.top+last.height:r.top+8))};
+    for(const id of targets){
+      const r=areaBounds(id);if(x<r.left-10||x>r.left+r.width+10||y<r.top-10||y>r.top+r.height+10)continue;
+      const list=members(id).filter(n=>n!==m),vertical=direction(id)==='row';
+      const slots=list.map((n,index)=>({index,rect:(n.node.parentElement===n.wrapper?n.wrapper:n.node).getBoundingClientRect()}))
+        .filter(({rect})=>rect.width&&rect.height);
+      const slot=slots.find(({rect:a})=>vertical?(y<a.top+a.height+8&&x<a.left+a.width/2)||y<a.top-8:y<a.top+a.height/2);
+      const next=slot?.rect,last=slots.at(-1)?.rect;
+      return {id,index:slot?.index??list.length,rect:r,vertical,height:next?.height??last?.height??r.height,
+        x:vertical?(next?.left??(last?last.left+last.width:r.left+8)):r.left,
+        y:vertical?(next?.top??last?.top??r.top):(next?.top??(last?last.top+last.height:r.top+8))};
     }
     return null;
   }
@@ -179,6 +223,7 @@
     for(const [id,value] of [['hudX',Math.round(q.x*100)],['hudY',Math.round(q.y*100)],['hudScale',Math.round(q.scale*100)],['hudOpacity',Math.round(q.opacity*100)],['hudWidth',Math.round(q.width*100)]]){$(id).value=value;$(id+'Value').textContent=value+'%'}
     const removed=!!q.removed;
     $('hudVisible').checked=q.visible;$('hudModuleDock').hidden=group;$('hudGroupControls').hidden=!group;
+    $('hudWidth').min=group?'10':'3';
     $('hudX').disabled=$('hudY').disabled=docked||removed;$('hudDock').value=group?'free':dockOf(m);
     for(const id of ['hudWidth','hudScale','hudOpacity','hudVisible','hudGroupName','hudDirection','hudDeleteGroup'])$(id).disabled=removed;
     $('hudRestoreArea').hidden=!group||!isNative(groupId())||!profile().groups[groupId()];
@@ -199,7 +244,7 @@
   }
   function open(back){
     if(editor)return;const previousMode=mode;clearInputs();mode='pause';editingDevice=device();draft=copy(saved);returnTo=()=>{mode=previousMode;back()};
-    mode='play';tacticalHUD(performance.now()+1000);mode='pause';document.body.classList.add('hud-editing');
+    mode='play';tacticalHUD(performance.now());mode='pause';document.body.classList.add('hud-editing');
     $('radio').innerHTML=codecMarkup('SEVI','radioText');$('radioText').textContent='Hier Einsatzleitung. Sichere den nächsten Abschnitt.';
     editor=document.createElement('section');editor.id='hudEditor';editor.setAttribute('aria-label','HUD anpassen');
     editor.innerHTML='<button class="hud-editor-toggle" id="hudEditorToggle">REGLER AUSBLENDEN</button><div class="hud-editor-controls"><h2>HUD anpassen · '+(editingDevice==='touch'?'Smartphone':'Desktop')+'</h2><p>Elemente in einen markierten Bereich ziehen. Die helle Linie zeigt den Andockplatz. Gruppen am Rand ziehen oder unten auswählen.</p><label for="hudModule">Element / Gruppe</label><select id="hudModule"></select><div class="hud-editor-actions"><button id="hudNewGroup">+ NEUER BEREICH</button></div><div id="hudModuleDock"><label for="hudDock">Einrasten in</label><select id="hudDock"></select><div class="hud-editor-actions"><button id="hudDockApply">EINRASTEN / LÖSEN</button><button id="hudOrderBack">← FRÜHER</button><button id="hudOrderForward">SPÄTER →</button></div></div><div id="hudGroupControls"><label>Name <input id="hudGroupName" maxlength="24" aria-label="Bereichsname"></label><label>Anordnung <select id="hudDirection" aria-label="Gruppenanordnung"><option value="row">Nebeneinander</option><option value="column">Untereinander</option></select></label><div class="hud-editor-actions"><button id="hudDeleteGroup">BEREICH AUFLÖSEN</button><button id="hudRestoreArea">STANDARDBEREICH WIEDERHERSTELLEN</button></div></div>'+[['hudX','Links → rechts',0,100],['hudY','Oben → unten',0,100],['hudWidth','Breite',3,90],['hudScale','Grösse',50,160],['hudOpacity','Deckkraft',20,100]].map(([id,label,min,max])=>'<label>'+label+' <output id="'+id+'Value"></output><input id="'+id+'" aria-label="'+label+'" type="range" min="'+min+'" max="'+max+'"></label>').join('')+'<label>Anzeigen <input type="checkbox" id="hudVisible"></label><div class="hud-editor-actions"><button id="hudResetOne">AUSWAHL ZURÜCKSETZEN</button><button id="hudResetAll">ALLES ZURÜCKSETZEN</button></div><p>PC- und Smartphone-Layouts werden getrennt gespeichert.</p><p role="status" id="hudEditorStatus" class="hud-editor-status"></p><div class="hud-editor-actions"><button id="hudCancel">ABBRECHEN</button><button id="hudSave" class="hud-editor-primary">SPEICHERN</button></div></div>';
@@ -220,13 +265,26 @@
     apply();options();fields();$('hudModule').focus();requestAnimationFrame(bounds);
   }
   const originalPlacement=placeWeaponHUD;placeWeaponHUD=function(touch){if(editor)return;for(const m of modules)restore(m);originalPlacement(touch);apply()};
-  const mapButton=$('mobileMap');if(mapButton){const originalMap=mapButton.onclick;mapButton.onclick=function(e){const n=groupNodes.get('right');if(n){const open=n.classList.toggle('mobile-map-open');mapButton.setAttribute('aria-expanded',String(open));if(editor)bounds()}else originalMap?.call(this,e)}}
+  const mapButton=$('mobileMap');
+  function syncMap(){
+    const open=mapButton?.getAttribute('aria-expanded')==='true';
+    native.right.classList.toggle('mobile-map-open',open);
+    groupNodes.get('right')?.classList.toggle('mobile-map-open',open);
+  }
+  if(mapButton)mapButton.onclick=()=>{
+    mapButton.setAttribute('aria-expanded',String(mapButton.getAttribute('aria-expanded')!=='true'));
+    syncMap();
+    layout();
+  };
   window.addEventListener('keydown',e=>{if(!editor)return;if(e.key==='Escape'){e.preventDefault();close(false)}e.stopImmediatePropagation()},{capture:true});
   window.addEventListener('resize',()=>{apply();fields()});
-  if(typeof ResizeObserver!=='undefined'){
-    const observer=new ResizeObserver(()=>{if(dragging)return;const p=profile();for(const m of modules){const q=p[m.id];if(q&&!q.dock)position(m,q)}for(const [id,n] of groupNodes){const q=p.groups[id];if(q)place(n,q,n.getBoundingClientRect().height)}if(editor)bounds()});
-    for(const m of modules)observer.observe(m.node);
-  }
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
+    if(!root.clientWidth||!root.clientHeight)return;
+    if(entries.some(entry=>entry.target===root))apply();
+    else if(!dragging)layout();
+  });
+  observer?.observe(root);
+  for(const m of modules)observer?.observe(m.node);
   window.OLCHud={open,clean,apply,isEditing:()=>!!editor};apply();
 })();
 
