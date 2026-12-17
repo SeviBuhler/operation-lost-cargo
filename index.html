@@ -714,9 +714,9 @@ function currentScore(){
 
 function mixScore(cue=scoreCue){
   if(!musicBus)return;
-  const paused=scorePaused()||(scoreCampaign||expedition)&&(dialogue||radioLine||scoreInterlude());
-  const gain=cue&&musicEnabled&&!muted?musicLevel*.5*(paused ? .3 : 1):0;
-  const cutoff=paused?1100:Math.min(20000,ac.sampleRate/2);
+  const damped=scorePaused()||(scoreCampaign&&dialogue!==null);
+  const gain=cue&&musicEnabled&&!muted?musicLevel*.5*(damped ? .3 : 1):0;
+  const cutoff=damped?1100:Math.min(20000,ac.sampleRate/2);
   if(gain!==scoreMixGain){
     scoreMixGain=gain;
     musicBus.gain.setTargetAtTime(gain,ac.currentTime,.08);
