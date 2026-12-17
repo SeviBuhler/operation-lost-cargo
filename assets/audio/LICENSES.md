@@ -17,3 +17,21 @@ pickup: confirmation-001; radio: glitch-001 (Interface Sounds).
 - Heavy Boss Battle 2: https://opengameart.org/content/heavy-boss-battle-2
 
 Die ursprüngliche prozedurale Musik bleibt als technischer Fallback verfügbar.
+
+## Musik für Kämpfe und Funk
+
+- `combat_full.mp3` – vollständiges `untitASDDADDled.mp3`, bereitgestellt von Sevi.
+- `combat_short.mp3` – 0:00–0:45 aus `adaadaadd.mp3`, bereitgestellt von Sevi.
+- `boss_full.mp3` – vollständiges `Extremeeeee.mp3`, bereitgestellt von Sevi.
+- `boss_glory.mp3` – 1:50–2:40 aus «Glory (CYBERPUNK)» von Alex-Productions.
+  [Anbieterseite und Spiellizenz](https://onsound.eu/track/glory/).
+- `radio_loop.wav` – 0:47–1:00 aus `adaadaadd.mp3`, bereitgestellt von Sevi.
+
+Die bereitgestellten Dateien werden in diesem Abschnitt ohne ausgewiesene Lizenz geführt.
+
+## Helios
+
+- `hub_risk_of_rain.mp3` – «Risk of Rain».
+- `hub_double_rainbow.mp3` – «Double Fucking Rainbow».
+
+Die beiden Helios-Dateien sind für die lokale Installation aus den bereitgestellten Originalen vorgesehen.
