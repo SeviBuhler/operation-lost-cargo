@@ -9,15 +9,6 @@ rifle: laser-small-000; shotgun: laser-large-000; launcher: laser-large-002; exp
 step: footstep-concrete-000; step2: footstep-concrete-001 (Impact Sounds).
 pickup: confirmation-001; radio: glitch-001 (Interface Sounds).
 
-## Musik (CC0-1.0)
-
-- Bleak Terminal – Ruskerdax: https://opengameart.org/content/bleak-terminal
-- Noisy Battle: https://opengameart.org/content/noisy-battle
-- Heavy Boss Battle 1: https://opengameart.org/content/heavy-boss-battle-1
-- Heavy Boss Battle 2: https://opengameart.org/content/heavy-boss-battle-2
-
-Die ursprüngliche prozedurale Musik bleibt als technischer Fallback verfügbar.
-
 ## Musik für Kämpfe und Funk
 
 - `combat_full.mp3` – vollständiges `untitASDDADDled.mp3`, bereitgestellt von Sevi.
