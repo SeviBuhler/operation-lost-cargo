@@ -745,7 +745,10 @@ function scoreTick(file,dt){
       Promise.resolve(target.el.play()).then(()=>{
         target.started=scoreTarget===file&&!target.failed;
         if(!target.started)target.el.pause();
-      }).catch(()=>{target.started=false}).finally(()=>{target.pending=false});
+      }).catch(error=>{
+        target.started=false;
+        if(error?.name==='NotSupportedError'&&scoreFiles.hub.includes(file))target.failed=true;
+      }).finally(()=>{target.pending=false});
     }catch{target.pending=false}
   }
   const ready=target.started&&!target.el.paused&&target.el.readyState>=2;
@@ -763,11 +766,15 @@ function scoreTick(file,dt){
 function scorePaused(){return mode==='pause'||mode==='inventory'}
 
 function pickScore(category){
-  if(!scoreChoices.has(category)){
-    const pool=scoreFiles[category];
-    scoreChoices.set(category,pool[Math.floor(Math.random()*pool.length)]);
-  }
-  return scoreChoices.get(category);
+  const selected=scoreChoices.get(category);
+  if(selected&&(category!=='hub'||!scoreTracks.get(selected)?.failed))return selected;
+  // The optional Helios tracks may be installed locally. The published radio loop covers missing files.
+  const pool=category==='hub'
+    ?scoreFiles.hub.filter(file=>!scoreTracks.get(file)?.failed)
+    :scoreFiles[category];
+  const next=pool[Math.floor(Math.random()*pool.length)]??scoreFiles.radio;
+  scoreChoices.set(category,next);
+  return next;
 }
 
 function startCampaignScore(){
